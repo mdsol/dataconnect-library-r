@@ -28,6 +28,7 @@
 #' @field uuid UUID of the study environment
 #' @field name Name of the study environment
 #' @field oid OID of the study environment ("" when not provided by the server)
+#' @field blinding_required Boolean indicating whether blinding is required, or NULL when not provided
 #' @keywords internal
 #' @noRd
 StudyEnvironment <- setRefClass(
@@ -35,10 +36,11 @@ StudyEnvironment <- setRefClass(
   fields = list(
     uuid = "character",
     name = "character",
-    oid = "character"
+    oid = "character",
+    blinding_required = "ANY"
   ),
   methods = list(
-    initialize = function(uuid, name, oid) {
+    initialize = function(uuid, name, oid, blinding_required = NULL) {
       if (missing(uuid) || is.null(uuid) || is.na(uuid) || trimws(as.character(uuid)) == "" || uuid == "ANY") {
         .self$uuid <<- ""
       } else {
@@ -56,6 +58,12 @@ StudyEnvironment <- setRefClass(
       } else {
         .self$oid <<- as.character(oid)
       }
+
+      if (!is.null(blinding_required) &&
+          (!is.logical(blinding_required) || length(blinding_required) != 1L || is.na(blinding_required))) {
+        stop("blinding_required must be TRUE, FALSE, or NULL")
+      }
+      .self$blinding_required <<- blinding_required
     }
   )
 )
@@ -507,7 +515,7 @@ StudyEnvironment <- setRefClass(
             return(NULL)
           }
 
-          return(StudyEnvironment$new(uuid = env$uuid, name = env$name, oid = env$oid))
+          return(StudyEnvironment$new(uuid = env$uuid, name = env$name, oid = env$oid, blinding_required = env$blinding_required))
         }
 
         data$environments <- Filter(
