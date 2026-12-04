@@ -18,6 +18,25 @@ test_that("StudyEnvironment defaults oid to empty string when missing or NULL", 
   expect_equal(StudyEnvironment$new(uuid = "env-1", name = "Prod", oid = NA)$oid, "")
 })
 
+test_that("StudyEnvironment preserves boolean blinding_required and defaults to NULL", {
+  for (value in list(TRUE, FALSE, NULL)) {
+    env <- StudyEnvironment$new(uuid = "env-1", name = "Prod", blinding_required = value)
+    expect_identical(env$blinding_required, value)
+  }
+
+  expect_null(StudyEnvironment$new(uuid = "env-1", name = "Prod")$blinding_required)
+})
+
+test_that("StudyEnvironment rejects non-boolean blinding_required values", {
+  for (value in list("false", 0, NA, logical(), c(TRUE, FALSE))) {
+    expect_error(
+      StudyEnvironment$new(uuid = "env-1", name = "Prod", blinding_required = value),
+      "blinding_required must be TRUE, FALSE, or NULL",
+      fixed = TRUE
+    )
+  }
+})
+
 test_that(".get_studies preserves environments as named list entries", {
   mockery::stub(.get_studies, ".list_flights", list())
   mockery::stub(.get_studies, "reticulate::iterate", function(x, f) f(list(total_records = 1)))
@@ -100,7 +119,7 @@ test_that(".get_studies preserves environment entries with missing fields", {
   expect_equal(envs[[3]]$oid, "")
 })
 
-test_that(".get_studies maps environment oid from server JSON, including null", {
+test_that(".get_studies maps environment oid and blinding_required from server JSON", {
   mockery::stub(.get_studies, ".list_flights", function(client, criteria) list())
   mockery::stub(.get_studies, "reticulate::iterate", function(iter, fn) {
     fn(list(total_records = 1))
@@ -108,8 +127,10 @@ test_that(".get_studies maps environment oid from server JSON, including null", 
 
   ticket_json <- paste0(
     '{"uuid": "study-uuid-1", "name": "Demo Study", "environments": [',
-    '{"uuid": "env-1", "name": "Production", "oid": "PROD"},',
-    '{"uuid": "env-2", "name": "Custom", "oid": null}',
+    '{"uuid": "env-1", "name": "Production", "oid": "PROD", "blinding_required": true},',
+    '{"uuid": "env-2", "name": "Custom", "oid": null, "blinding_required": false},',
+    '{"uuid": "env-3", "name": "Unknown", "blinding_required": null},',
+    '{"uuid": "env-4", "name": "Missing"}',
     ']}'
   )
   mockery::stub(.get_studies, ".extract_data", function(item, simplify_data_frame) {
@@ -118,8 +139,12 @@ test_that(".get_studies maps environment oid from server JSON, including null", 
 
   envs <- .get_studies(client = list(), search_study_name = "")$studies[[1]]$environments
 
-  expect_length(envs, 2)
+  expect_length(envs, 4)
   expect_equal(envs[[1]]$oid, "PROD")
   expect_equal(envs[[2]]$oid, "")
   expect_equal(envs[[2]]$uuid, "env-2")
+  expect_identical(envs[[1]]$blinding_required, TRUE)
+  expect_identical(envs[[2]]$blinding_required, FALSE)
+  expect_null(envs[[3]]$blinding_required)
+  expect_null(envs[[4]]$blinding_required)
 })

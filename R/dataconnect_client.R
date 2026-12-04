@@ -23,8 +23,10 @@
 #'     }
 #'     Returns a list with \code{total_records} (integer) and \code{studies} array.
 #'     Each study has \code{name}, \code{uuid}, and \code{environments} array.
-#'     Each environment has \code{name}, \code{uuid}, and \code{oid}
-#'     (\code{oid} is \code{""} when not provided by the server).
+#'     Each environment has \code{name}, \code{uuid}, \code{oid}, and
+#'     \code{blinding_required} (\code{oid} is \code{""} when not provided by the
+#'     server; \code{blinding_required} is \code{TRUE}/\code{FALSE} when provided,
+#'     or \code{NULL} when missing or null).
 #'   }
 #'   \item{\code{datasets(study_environment_uuid, search_dataset_name, page, page_size)}}{
 #'     Get all datasets for a specific study environment.
