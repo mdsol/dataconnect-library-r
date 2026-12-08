@@ -277,6 +277,7 @@ Returns a list containing `total_records` and a `studies` array.
 * `total_records` reflects the count of all studies, which the user has access to, and matching the search pattern (if provided). 
 * Each study includes `name`, `uuid`, and an `environments` array. 
 * Each environment includes `name`, `uuid`, and `oid` (the study environment OID, e.g. `"PROD"`). `oid` is an empty string (`""`) when the server does not provide it.
+* Each environment also includes `blinding_required`: `TRUE` or `FALSE` when provided by the server, or `NULL` when missing or null.
 
 ### datasets()
 

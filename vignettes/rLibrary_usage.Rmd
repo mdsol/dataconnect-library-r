@@ -61,15 +61,23 @@ tryCatch({
   cat(sprintf("\n--- Total Studies: %d ---\n\n", result$total_records))
 
   for (study in result$studies) {
-    envs <- sapply(study$environments, function(e) e$name)
-    envs_list <- paste(envs[nzchar(envs)], collapse = ", ")
-    
     cat(sprintf("• Study: %s\n", study$name))
-    if (nzchar(envs_list)) {
-      cat(sprintf("  Envs:  %s\n\n", envs_list))
+    cat("  Envs: \n")
+
+    named_envs <- Filter(function(env) {
+      !is.null(env$name) && nzchar(env$name)
+    }, study$environments)
+
+    if (length(named_envs) == 0) {
+      cat("    (none)\n")
     } else {
-      cat("  Envs:  (none)\n\n")
+      for (env in named_envs) {
+        cat(sprintf("    - %s : %s\n", env$uuid, env$name))
+        blinding <- if (is.null(env$blinding_required)) "NULL" else as.character(env$blinding_required)
+        cat(sprintf("      Blinding Required: %s\n", blinding))
+      }
     }
+    cat("\n\n")
   }
 
   cat("Trace ID:", dc$trace_id, "\n")
